@@ -6,6 +6,7 @@ import log from "electron-log";
 import { autoUpdater } from "electron-updater";
 
 import { createUpdaterLogger } from "./updaterLogger";
+import { bundledLoreLibPath } from "../lore/bundledLoreLib";
 
 import type { UpdateStatus } from "@shared/autoUpdater";
 import type { BrowserWindow } from "electron";
@@ -76,6 +77,13 @@ function sendUpdateStatus(status: UpdateStatus): void {
 export async function checkForUpdates(): Promise<void> {
   if (process.env.NODE_ENV === "development") {
     log.info("Skipping update check in development mode");
+    return;
+  }
+
+  // Such a build has no update feed of its own, see electron-builder.config.cjs.
+  if (bundledLoreLibPath()) {
+    log.info("Skipping update check: built with a bundled Lore library");
+    sendUpdateStatus({ status: "not-available" });
     return;
   }
 

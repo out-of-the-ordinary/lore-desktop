@@ -58,6 +58,9 @@ export default defineConfig({
         // can spawn them at runtime.
         input: {
           index: resolve("src/main/index.ts"),
+          // A chunk of its own, so that index.js runs it before it requires
+          // the SDK.
+          loreLibEnv: resolve("src/main/lore/loreLibEnv.ts"),
           loreWorker: resolve("src/main/lore/loreWorker.ts"),
           uassetPreviewWorker: resolve(
             "src/main/fs/uasset/uassetPreviewWorker.ts"

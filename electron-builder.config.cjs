@@ -4,6 +4,10 @@
 const path = require("path");
 
 const { cliOnlyPackages } = require("./scripts/cliOnlyDeps.cjs");
+const {
+  BUNDLED_LIB_NAMES,
+  verifyLoreLib,
+} = require("./scripts/lib/loreLib.cjs");
 
 const BUILD_TYPE = process.env.BUILD_TYPE;
 const REVISION = process.env.LORE_REVISION_NUMBER;
@@ -48,6 +52,17 @@ if (BUILD_TYPE === "nightly" && !REVISION) {
   throw new Error(
     "LORE_REVISION_NUMBER environment variable is required when BUILD_TYPE is nightly"
   );
+}
+
+// Set to a `lore-stamp`ed Lore library (lore.dll / liblore.so) to ship it in
+// place of the one in the @lore-vcs/sdk platform package. It must be built for
+// this platform and match that SDK's version of lore.h.
+const BUNDLE_LIB = process.env.LORE_BUNDLE_LIB
+  ? path.resolve(process.env.LORE_BUNDLE_LIB)
+  : undefined;
+if (BUNDLE_LIB) {
+  const build = verifyLoreLib(BUNDLE_LIB, process.env.LORE_BUNDLE_BUILD_PREFIX);
+  console.log(`Bundling Lore library ${build} from ${BUNDLE_LIB}`);
 }
 
 function artifactName(platform) {
@@ -114,12 +129,23 @@ module.exports = {
     "!node_modules/@lore-vcs/desktop-plugins-sdk/node_modules/@lore-vcs/**",
     ...cliOnlyPackages(__dirname).map((name) => `!**/node_modules/${name}/**`),
     "!**/node_modules/node-addon-api/**",
+    // The SDK's own library is left out, so a build meant to use another one
+    // cannot silently fall back to it.
+    ...(BUNDLE_LIB ? ["!**/node_modules/@lore-vcs/sdk-*/lorelib-*"] : []),
   ],
   asarUnpack: ["resources/**"],
   // Ship the licenses bundle into the platform resources dir (read at runtime
   // via process.resourcesPath), independent of the asar and the `files` glob.
   extraResources: [
     { from: "resources/icon.png", to: "icon.png" },
+    ...(BUNDLE_LIB
+      ? [
+          {
+            from: BUNDLE_LIB,
+            to: `lore-lib/${BUNDLED_LIB_NAMES[process.platform]}`,
+          },
+        ]
+      : []),
     {
       from: "resources/THIRD_PARTY_LICENSES.txt",
       to: "THIRD_PARTY_LICENSES.txt",
@@ -256,9 +282,9 @@ module.exports = {
     resetAdHocDarwinSignature: true,
   },
   npmRebuild: false,
-  publish: {
-    provider: "generic",
-    url: UPDATE_URL,
-    channel: publishChannel,
-  },
+  // The update feed serves builds with Epic's library; a build with another
+  // one must not be replaced by them.
+  publish: BUNDLE_LIB
+    ? null
+    : { provider: "generic", url: UPDATE_URL, channel: publishChannel },
 };

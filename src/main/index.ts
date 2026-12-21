@@ -1,6 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Epic Games, Inc.
 // SPDX-License-Identifier: MIT
 
+// Must stay the first import: it has to run before @lore-vcs/sdk loads.
+// eslint-disable-next-line import/order
+import "./lore/loreLibEnv";
+
 // Bump libuv's async worker pool from its 4-thread default so koffi's async
 // FFI dispatch (used by @lore-vcs/sdk) can run more LORE calls concurrently.
 // Must be set before any module initializes libuv's pool, hence the top of

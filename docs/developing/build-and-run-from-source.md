@@ -102,6 +102,24 @@ To create or sync a Lore repository with the Lore CLI, see [Quickstart: Your fir
 
 The app window opens on the **Repositories** page. If you passed a repository path, the app shows **Loading...**, then the repository's file browser appears.
 
+## Use your own build of the Lore library
+
+The app talks to Lore through the native library in `@lore-vcs/sdk`. A server that only accepts certain client builds refuses that library, so you can replace it with one you built.
+
+Build the library from your copy of the Lore repository and stamp it with its build name:
+
+```bash
+cargo build --release --locked -p lore-capi
+cargo run --release --locked -p lore-base --bin lore-stamp -- --build ooto-main-<number> target/release/lore.dll
+```
+
+On Linux, the file is `liblore.so`. The library must have the same `lore.h` as the version of `@lore-vcs/sdk` in `package.json`. A library with different structs corrupts data or crashes the app.
+
+- To run from source, set `LORE_LIB_PATH` to the library before `pnpm dev`.
+- To package an installer, set `LORE_BUNDLE_LIB` to the library before the build command. The installer then ships your library instead of the SDK's and does not check for updates. The build fails unless the library is stamped `ooto-main-<number>`. To require another prefix, set `LORE_BUNDLE_BUILD_PREFIX`.
+
+If you let the Lore background service relay requests, the `lore` command that runs the service must be the same build as this library.
+
 ## Preview the documentation
 
 The docs are built with [MkDocs](https://www.mkdocs.org) and the Material theme. From the repository root, run:

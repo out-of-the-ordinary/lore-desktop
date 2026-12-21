@@ -4,19 +4,22 @@
 import log from "electron-log";
 import { describe, expect, it, vi } from "vitest";
 
-import { initAutoUpdater } from "./autoUpdater";
+import { checkForUpdates, initAutoUpdater } from "./autoUpdater";
 
 import type { BrowserWindow } from "electron";
 import type { Logger } from "electron-updater";
 
-const { fakeAutoUpdater } = vi.hoisted(() => ({
+const { fakeAutoUpdater, bundledLoreLibPath } = vi.hoisted(() => ({
+  bundledLoreLibPath: vi.fn<() => string | undefined>(),
   fakeAutoUpdater: {
     on: vi.fn(),
+    checkForUpdates: vi.fn(),
     disableWebInstaller: false,
     logger: null as unknown,
   },
 }));
 
+vi.mock("../lore/bundledLoreLib", () => ({ bundledLoreLibPath }));
 vi.mock("electron-updater", () => ({ autoUpdater: fakeAutoUpdater }));
 vi.mock("electron-log", () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -38,5 +41,25 @@ describe("initAutoUpdater", () => {
 
     expect(log.warn).toHaveBeenCalledWith(message);
     expect(log.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("checkForUpdates", () => {
+  it("asks the update feed", async () => {
+    bundledLoreLibPath.mockReturnValue(undefined);
+
+    await checkForUpdates();
+
+    expect(fakeAutoUpdater.checkForUpdates).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the feed alone in a build with a bundled Lore library", async () => {
+    fakeAutoUpdater.checkForUpdates.mockClear();
+    initAutoUpdater({ isDestroyed: () => true } as BrowserWindow);
+    bundledLoreLibPath.mockReturnValue("/resources/lore-lib/lore.dll");
+
+    await checkForUpdates();
+
+    expect(fakeAutoUpdater.checkForUpdates).not.toHaveBeenCalled();
   });
 });
