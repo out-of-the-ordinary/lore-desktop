@@ -113,10 +113,17 @@ cargo build --release --locked -p lore-capi
 cargo run --release --locked -p lore-base --bin lore-stamp -- --build ooto-main-<number> target/release/lore.dll
 ```
 
-On Linux, the file is `liblore.so`. The library must have the same `lore.h` as the version of `@lore-vcs/sdk` in `package.json`. A library with different structs corrupts data or crashes the app.
+On Linux, the file is `liblore.so`. The library and `@lore-vcs/sdk` must come from the same `lore.h`. A library with different structs corrupts data or crashes the app.
+
+This fork therefore uses an SDK generated from its own `lore.h`: `vendor/lore-vcs-sdk-ooto-main-<number>.tgz`, set as the `@lore-vcs/sdk` override in `package.json`. That SDK carries no library, so the app needs one of the settings below. For a new library build, make a new SDK:
+
+1. Clone [lore-js](https://github.com/EpicGames/lore-js) and put `lore-capi/lore.h` and the library in a folder of their own.
+2. Set `LORE_BUILD_PATH` to that folder, and generate and build the SDK as the lore-js README describes.
+3. In its `package.json`, set `version` to `<Lore version>+ooto-main-<number>` and delete `optionalDependencies`.
+4. Run `npm pack --ignore-scripts`, move the archive to `vendor/`, point the override at it, and run `pnpm install --no-frozen-lockfile`.
 
 - To run from source, set `LORE_LIB_PATH` to the library before `pnpm dev`.
-- To package an installer, set `LORE_BUNDLE_LIB` to the library before the build command. The installer then ships your library instead of the SDK's and does not check for updates. The build fails unless the library is stamped `ooto-main-<number>`. To require another prefix, set `LORE_BUNDLE_BUILD_PREFIX`.
+- To package an installer, set `LORE_BUNDLE_LIB` to the library before the build command. The installer then ships your library instead of the SDK's and does not check for updates. The build fails unless the library is stamped `ooto-main-<number>` and the SDK was generated for the same build. To require another prefix, set `LORE_BUNDLE_BUILD_PREFIX`.
 
 If you let the Lore background service relay requests, the `lore` command that runs the service must be the same build as this library.
 

@@ -48,9 +48,22 @@ function verifyLoreLib(libraryPath, prefix = DEFAULT_BUILD_PREFIX) {
   return build;
 }
 
+// The SDK reads and writes the library's structs by layout, so the two must come
+// from the same lore.h. An SDK generated for a fork build names that build after
+// the "+" of its version; one from the registry names none and never matches.
+function verifySdkMatches(build, sdkVersion) {
+  const sdkBuild = sdkVersion.split("+")[1];
+  if (sdkBuild !== build) {
+    throw new Error(
+      `@lore-vcs/sdk ${sdkVersion} was not generated for the Lore library ${build}`
+    );
+  }
+}
+
 module.exports = {
   BUNDLED_LIB_NAMES,
   DEFAULT_BUILD_PREFIX,
   readBuildName,
   verifyLoreLib,
+  verifySdkMatches,
 };

@@ -135,6 +135,7 @@
       "esbuild"
     ],
     "overrides": {
+      "@lore-vcs/sdk": "file:vendor/lore-vcs-sdk-ooto-main-7.tgz",
       "@react-aria/overlays": "3.27.2",
       "dompurify": ">=3.4.17",
       "esbuild@^0.25": "^0.28.1",

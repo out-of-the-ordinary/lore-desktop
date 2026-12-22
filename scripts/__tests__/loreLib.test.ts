@@ -6,7 +6,8 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const { verifyLoreLib } = createRequire(__filename)("../lib/loreLib.cjs");
+const { verifyLoreLib, verifySdkMatches } =
+  createRequire(__filename)("../lib/loreLib.cjs");
 
 const MARKER = "lore-build-version-slot/v1:8e41f";
 
@@ -57,5 +58,19 @@ describe("verifyLoreLib", () => {
   it("rejects a file with two version slots", () => {
     const path = library(slot("ooto-main-6"), slot("ooto-main-6"));
     expect(() => verifyLoreLib(path)).toThrow("single version slot");
+  });
+});
+
+describe("verifySdkMatches", () => {
+  it("accepts the SDK generated for the library's build", () => {
+    expect(() =>
+      verifySdkMatches("ooto-main-7", "0.16.2+ooto-main-7")
+    ).not.toThrow();
+  });
+
+  it.each(["0.16.0", "0.16.2+ooto-main-6"])("rejects SDK %s", (version) => {
+    expect(() => verifySdkMatches("ooto-main-7", version)).toThrow(
+      "was not generated for"
+    );
   });
 });

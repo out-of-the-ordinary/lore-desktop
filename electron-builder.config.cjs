@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Epic Games, Inc.
 // SPDX-License-Identifier: MIT
 
+const { readFileSync } = require("fs");
 const path = require("path");
 
 const { cliOnlyPackages } = require("./scripts/cliOnlyDeps.cjs");
 const {
   BUNDLED_LIB_NAMES,
   verifyLoreLib,
+  verifySdkMatches,
 } = require("./scripts/lib/loreLib.cjs");
 
 const BUILD_TYPE = process.env.BUILD_TYPE;
@@ -62,6 +64,15 @@ const BUNDLE_LIB = process.env.LORE_BUNDLE_LIB
   : undefined;
 if (BUNDLE_LIB) {
   const build = verifyLoreLib(BUNDLE_LIB, process.env.LORE_BUNDLE_BUILD_PREFIX);
+  verifySdkMatches(
+    build,
+    JSON.parse(
+      readFileSync(
+        path.join(__dirname, "node_modules/@lore-vcs/sdk/package.json"),
+        "utf8"
+      )
+    ).version
+  );
   console.log(`Bundling Lore library ${build} from ${BUNDLE_LIB}`);
 }
 
